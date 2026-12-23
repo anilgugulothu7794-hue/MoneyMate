@@ -1,0 +1,90 @@
+{% extends "base.html" %}
+{% block title %}AI Insights{% endblock %}
+{% block header_title %}AI Financial Assistant{% endblock %}
+{% block content %}
+<div class="page-heading">
+  <div>
+    <p class="eyebrow">SMART MONEY ASSISTANT</p>
+    <h1>AI & spending insights</h1>
+    <p class="muted">Ask questions about your real financial records and review statistical insights.</p>
+  </div>
+</div>
+
+<section class="panel">
+  <h2>Ask MoneyMate AI</h2>
+  <div style="display:flex;gap:8px;flex-wrap:wrap;margin-bottom:14px">
+    <button type="button" class="btn secondary sm" onclick="askAI('How much did I spend this month?')">How much did I spend this month?</button>
+    <button type="button" class="btn secondary sm" onclick="askAI('Which category costs me the most?')">Which category costs me the most?</button>
+    <button type="button" class="btn secondary sm" onclick="askAI('How much can I save?')">How much can I save?</button>
+    <button type="button" class="btn secondary sm" onclick="askAI('Compare this month with last month')">Compare with last month</button>
+    <button type="button" class="btn secondary sm" onclick="askAI('What are my biggest expenses?')">Biggest expenses?</button>
+  </div>
+  <form id="aiForm" class="inline-filter" style="width:100%">
+    <input type="text" id="aiQuestion" placeholder="Ask about your spending, savings, or categories..." style="flex:1;min-width:220px" required>
+    <button class="btn sm" type="submit">Ask AI</button>
+  </form>
+  <div id="aiAnswer" class="flash success" style="display:none;margin-top:14px"></div>
+</section>
+
+<div class="stats">
+  <article class="stat">
+    <span>Estimated next-month expenses</span>
+    <strong>₹{{ "%.2f"|format(prediction.amount) }}</strong>
+    <div class="stat-sub">{{ prediction.note }}</div>
+  </article>
+  <article class="stat">
+    <span>Unusual transactions</span>
+    <strong>{{ unusual|length }}</strong>
+    <div class="stat-sub">Based on a median/MAD outlier rule</div>
+  </article>
+</div>
+
+<section class="panel">
+  <h2>Financial insights</h2>
+  <ul class="insight-list">{% for m in messages %}<li>{{ m }}</li>{% endfor %}</ul>
+</section>
+
+<section class="panel">
+  <h2>Potential unusual expenses</h2>
+  {% if unusual %}
+  <div class="table-wrap">
+    <table>
+      <tr><th>Date</th><th>Category</th><th>Amount</th><th>Description</th></tr>
+      {% for t in unusual %}
+      <tr>
+        <td>{{ t.txn_date }}</td>
+        <td>{{ t.category }}</td>
+        <td class="red">₹{{ "%.2f"|format(t.amount) }}</td>
+        <td>{{ t.description }}</td>
+      </tr>
+      {% endfor %}
+    </table>
+  </div>
+  {% else %}
+  <div class="empty-state">No unusual expenses detected. Add at least five expense records for this analysis.</div>
+  {% endif %}
+</section>
+
+<p class="notice">These are educational estimates based on your recorded data, not professional financial advice.</p>
+
+<script>
+async function askAI(q) {
+  document.getElementById('aiQuestion').value = q;
+  const box = document.getElementById('aiAnswer');
+  box.style.display = 'block';
+  box.textContent = 'Analyzing your records...';
+  const res = await fetch("{{ url_for('ai_assistant') }}", {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ question: q })
+  });
+  const data = await res.json();
+  box.textContent = data.answer;
+}
+document.getElementById('aiForm').addEventListener('submit', (e) => {
+  e.preventDefault();
+  const q = document.getElementById('aiQuestion').value.trim();
+  if (q) askAI(q);
+});
+</script>
+{% endblock %}

@@ -1,0 +1,24 @@
+{% extends "base.html" %}
+{% block title %}Reports & Exports{% endblock %}
+{% block header_title %}Reports & Exports{% endblock %}
+{% block content %}
+<div class="page-heading">
+  <div><p class="eyebrow">ANALYTICS</p><h1>Financial Reports</h1><p class="muted">Monthly and annual summaries with CSV and print/PDF exports.</p></div>
+  <div class="heading-actions">
+    <a class="btn secondary sm" href="{{ url_for('export_transactions_csv') }}">⬇ Export CSV</a>
+    <button class="btn sm" onclick="window.print()">🖨 Print / Save PDF</button>
+  </div>
+</div>
+<div class="stats">
+  <article class="stat"><span>Monthly Income ({{ month }})</span><strong class="green">₹{{ "%.2f"|format(monthly.income) }}</strong></article>
+  <article class="stat"><span>Monthly Expenses ({{ month }})</span><strong class="red">₹{{ "%.2f"|format(monthly.expenses) }}</strong></article>
+  <article class="stat"><span>Annual Income ({{ year }})</span><strong class="green">₹{{ "%.2f"|format(annual.income) }}</strong></article>
+  <article class="stat"><span>Annual Expenses ({{ year }})</span><strong class="red">₹{{ "%.2f"|format(annual.expenses) }}</strong></article>
+</div>
+<section class="panel">
+  <h2>Category-wise Spending ({{ month }})</h2>
+  {% if by_cat %}<div class="table-wrap"><table><tr><th>Category</th><th>Total Spent</th></tr>
+  {% for c in by_cat %}<tr><td>{{ c.category }}</td><td class="red">₹{{ "%.2f"|format(c.total) }}</td></tr>{% endfor %}
+  </table></div>{% else %}<div class="empty-state">No expenses recorded for {{ month }}.</div>{% endif %}
+</section>
+{% endblock %}

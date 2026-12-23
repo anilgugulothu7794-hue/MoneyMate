@@ -1,0 +1,34 @@
+{% extends "base.html" %}
+{% block title %}Bills & Subscriptions{% endblock %}
+{% block header_title %}Bills & Subscriptions{% endblock %}
+{% block content %}
+<div class="page-heading"><div><p class="eyebrow">RECURRING & DUE DATES</p><h1>Bills & Subscriptions</h1><p class="muted">Track rent, utilities, subscriptions, and payment status.</p></div></div>
+<section class="panel">
+  <h2>Add bill or subscription</h2>
+  <form method="post" class="form-grid">
+    <label>Title<input name="title" required placeholder="Electricity, Netflix, Rent..."></label>
+    <label>Category<select name="category"><option>Electricity</option><option>Internet</option><option>Mobile</option><option>Rent</option><option>Loan</option><option>Subscription</option><option>Insurance</option></select></label>
+    <label>Amount (₹)<input type="number" name="amount" min="1" step="0.01" required></label>
+    <label>Due Date<input type="date" name="due_date" value="{{ today }}" required></label>
+    <label class="wide">Frequency<select name="frequency"><option value="monthly">Monthly</option><option value="weekly">Weekly</option><option value="yearly">Yearly</option><option value="one-time">One-time</option></select></label>
+    <div class="wide"><button class="btn">Save bill</button></div>
+  </form>
+</section>
+<section class="panel">
+  <h2>All bills ({{ bills|length }})</h2>
+  {% if bills %}
+  <div class="table-wrap"><table><tr><th>Due Date</th><th>Title</th><th>Category</th><th>Frequency</th><th>Amount</th><th>Status</th><th>Actions</th></tr>
+  {% for b in bills %}
+  <tr>
+    <td>{{ b.due_date }}</td><td><strong>{{ b.title }}</strong></td><td>{{ b.category }}</td><td>{{ b.frequency|title }}</td>
+    <td>₹{{ "%.2f"|format(b.amount) }}</td>
+    <td><span class="{{ 'green' if b.status=='paid' else 'red' }}">{{ b.status|upper }}</span></td>
+    <td style="display:flex;gap:10px">
+      <form method="post" action="{{ url_for('toggle_bill', bill_id=b.id) }}"><button class="link">{{ 'Mark Unpaid' if b.status=='paid' else 'Mark Paid' }}</button></form>
+      <form method="post" action="{{ url_for('delete_bill', bill_id=b.id) }}"><button class="link danger">Delete</button></form>
+    </td>
+  </tr>
+  {% endfor %}</table></div>
+  {% else %}<div class="empty-state">No bills or subscriptions added yet.</div>{% endif %}
+</section>
+{% endblock %}

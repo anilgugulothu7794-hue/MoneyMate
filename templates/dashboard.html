@@ -1,0 +1,341 @@
+{% extends "base.html" %}
+{% block title %}Dashboard{% endblock %}
+{% block header_title %}Dashboard{% endblock %}
+{% block content %}
+<div class="page-heading">
+  <div>
+    <p class="eyebrow">OVERVIEW · {{ period_label }}</p>
+    <h1>Your financial dashboard</h1>
+    <p class="muted">Welcome, {{ current_user }}. Here's your {{ 'annual' if period == 'year' else 'monthly' }} snapshot.</p>
+  </div>
+  <div class="heading-actions">
+    <form class="inline-filter" method="get" action="{{ url_for('dashboard') }}">
+      <select name="period" aria-label="Filter period" onchange="this.form.submit()">
+        <option value="day" {% if period == 'day' %}selected{% endif %}>Daily</option>
+        <option value="week" {% if period == 'week' %}selected{% endif %}>Weekly</option>
+        <option value="month" {% if period == 'month' %}selected{% endif %}>Monthly</option>
+        <option value="year" {% if period == 'year' %}selected{% endif %}>Yearly</option>
+      </select>
+      {% if period == 'day' %}
+      <input type="date" name="day" value="{{ day }}" onchange="this.form.submit()">
+      {% elif period == 'year' %}
+      <input type="number" name="year" value="{{ year }}" min="2000" max="2100" style="width:92px" onchange="this.form.submit()">
+      {% elif period == 'month' %}
+      <input type="month" name="month" value="{{ month }}" onchange="this.form.submit()">
+      {% endif %}
+    </form>
+    <a class="btn success sm" href="{{ url_for('transactions', kind='income') }}">+ Quick Income</a>
+    <a class="btn sm" href="{{ url_for('transactions', kind='expense') }}">+ Quick Expense</a>
+  </div>
+</div>
+
+<div class="stats">
+  <article class="stat">
+    <span>Total income</span>
+    <strong class="green">₹{{ "%.2f"|format(income) }}</strong>
+    <div class="stat-sub">{{ period_label }}</div>
+  </article>
+  <article class="stat">
+    <span>Total expenses</span>
+    <strong class="red">₹{{ "%.2f"|format(expenses) }}</strong>
+    <div class="stat-sub">{{ period_label }}</div>
+  </article>
+  <article class="stat">
+    <span>Available balance</span>
+    <strong class="{{ 'green' if balance >= 0 else 'red' }}">₹{{ "%.2f"|format(balance) }}</strong>
+    <div class="stat-sub">Net cash flow</div>
+  </article>
+  <article class="stat">
+    <span>{{ 'Annual' if period == 'year' else 'Monthly' }} savings</span>
+    <strong>₹{{ "%.2f"|format(savings) }}</strong>
+    <div class="stat-sub">Retained funds</div>
+  </article>
+  <article class="stat">
+    <span>Savings rate</span>
+    <strong class="{{ 'green' if savings_rate >= 20 else ('amber' if savings_rate > 0 else 'red') }}">{{ "%.1f"|format(savings_rate) }}%</strong>
+    <div class="stat-sub">Target: 20%+</div>
+  </article>
+  <article class="stat" title="{{ health_breakdown }}">
+    <span>Financial health</span>
+    <strong class="{{ 'green' if health_score >= 70 else ('amber' if health_score >= 40 else 'red') }}">{{ health_score }}/100</strong>
+    <div class="stat-sub">{{ health_breakdown }}</div>
+  </article>
+</div>
+
+<div class="grid two">
+  <section class="panel">
+    <h2>Income vs Expense Comparison</h2>
+    <div class="chart-box"><canvas id="incomeExpenseChart"></canvas></div>
+    <p id="barEmpty" class="muted"></p>
+  </section>
+  <section class="panel">
+    <h2>Monthly Spending Trend</h2>
+    <div class="chart-box"><canvas id="trendChart"></canvas></div>
+    <p id="trendEmpty" class="muted"></p>
+  </section>
+</div>
+
+<div class="grid two">
+  <section class="panel">
+    <h2>Category-wise Expense Breakdown</h2>
+    <div class="chart-box"><canvas id="expenseChart"></canvas></div>
+    <p id="chartEmpty" class="muted"></p>
+  </section>
+  <section class="panel">
+    <div class="section-heading" style="margin-bottom:12px">
+      <h2 style="margin:0">Recent transactions</h2>
+      <a href="{{ url_for('transactions') }}" class="muted" style="font-size:13px;font-weight:600">View all →</a>
+    </div>
+    {% if recent %}
+    <div class="table-wrap">
+      <table>
+        <tr><th>Date</th><th>Details</th><th>Amount</th></tr>
+        {% for t in recent %}
+        <tr>
+          <td>{{ t.txn_date }}</td>
+          <td>{{ t.category }}<small>{{ t.description }}</small></td>
+          <td class="{{ 'green' if t.kind=='income' else 'red' }}">{{ '+' if t.kind=='income' else '-' }}₹{{ "%.2f"|format(t.amount) }}</td>
+        </tr>
+        {% endfor %}
+      </table>
+    </div>
+    {% else %}
+    <div class="empty-state">No transactions yet. Add your first income or expense to see activity here.</div>
+    {% endif %}
+  </section>
+</div>
+
+<section class="panel">
+  <h2>12-Month Financial Overview</h2>
+  <div class="chart-box"><canvas id="overview12Chart"></canvas></div>
+  <p id="overview12Empty" class="muted"></p>
+</section>
+
+<section class="panel">
+  <div class="section-heading" style="margin-bottom:12px">
+    <div>
+      <h2 style="margin:0">Automatic UPI Tracking</h2>
+      <small class="muted">
+        Android Status:
+        <strong class="{{ 'green' if upi_stats.connected else 'muted' }}">
+          {{ 'Connected (' ~ upi_stats.device_count ~ ' device)' if upi_stats.connected else 'Not connected' }}
+        </strong>
+        · Detected: <strong>{{ upi_stats.detected }}</strong>
+        · Pending: <strong class="amber">{{ upi_stats.pending }}</strong>
+        · Confirmed: <strong class="green">{{ upi_stats.confirmed }}</strong>
+      </small>
+    </div>
+  </div>
+  {% if upi_stats.recent %}
+  <div class="table-wrap">
+    <table>
+      <tr><th>Date</th><th>Source</th><th>Merchant / Category</th><th>Amount</th><th>Status</th><th>Action</th></tr>
+      {% for u in upi_stats.recent %}
+      <tr>
+        <td>{{ u.txn_date }}</td>
+        <td><strong>{{ u.source_app }}</strong></td>
+        <td>{{ u.merchant or u.category }}<small>{{ u.category }}</small></td>
+        <td class="{{ 'green' if u.kind=='income' else 'red' }}">{{ '+' if u.kind=='income' else '-' }}₹{{ "%.2f"|format(u.amount) }}</td>
+        <td>
+          <span class="{{ 'green' if u.status=='confirmed' else ('red' if u.status in ('rejected','failed') else 'amber') }}">
+            {{ u.status|upper }}
+          </span>
+        </td>
+        <td>
+          {% if u.status == 'pending' %}
+          <div style="display:flex;gap:8px;align-items:center">
+            <form method="post" action="{{ url_for('dashboard_confirm_mobile', item_id=u.id) }}">
+              <button class="btn sm success">Confirm</button>
+            </form>
+            <form method="post" action="{{ url_for('dashboard_reject_mobile', item_id=u.id) }}">
+              <button class="btn sm secondary">Reject</button>
+            </form>
+          </div>
+          {% else %}
+          <small class="muted">—</small>
+          {% endif %}
+        </td>
+      </tr>
+      {% endfor %}
+    </table>
+  </div>
+  {% else %}
+  <div class="empty-state">No UPI notifications detected yet. Connect the MoneyMate Android app to start automatic tracking.</div>
+  {% endif %}
+</section>
+
+<section class="panel">
+  <div class="section-heading" style="margin-bottom:12px">
+    <h2 style="margin:0">Monthly budget progress</h2>
+    <a href="{{ url_for('budgets') }}" class="muted" style="font-size:13px;font-weight:600">Manage budgets →</a>
+  </div>
+  {% if budgets %}
+    {% for b in budgets %}
+      {% set pct = (b.spent / b.amount * 100) if b.amount else 0 %}
+      <div class="budget-line">
+        <div>
+          <b>{{ b.category }}</b>
+          <span>₹{{ "%.0f"|format(b.spent) }} / ₹{{ "%.0f"|format(b.amount) }} ({{ "%.0f"|format(pct) }}%)</span>
+        </div>
+        <div class="progress">
+          <i class="{{ 'over' if pct >= 100 else ('warn' if pct >= 75 else '') }}" style="width:{{ [pct,100]|min }}%;"></i>
+        </div>
+        {% if pct >= 100 %}
+          <small class="red">Budget exceeded</small>
+        {% elif pct >= 90 %}
+          <small class="amber">90%+ of budget used</small>
+        {% elif pct >= 75 %}
+          <small class="amber">75%+ of budget used</small>
+        {% endif %}
+      </div>
+    {% endfor %}
+  {% else %}
+    <div class="empty-state">No budgets set for this month. <a href="{{ url_for('budgets') }}">Create a budget</a>.</div>
+  {% endif %}
+</section>
+
+<script>
+document.addEventListener('DOMContentLoaded', function() {
+  if (typeof Chart === 'undefined') {
+    ['chartEmpty','barEmpty','trendEmpty','overview12Empty'].forEach(id => {
+      const el = document.getElementById(id);
+      if (el) el.textContent = 'Chart.js failed to load.';
+    });
+    return;
+  }
+
+  const d = {{ chart_payload|tojson }};
+  const isDark = () => document.documentElement.getAttribute('data-theme') === 'dark';
+  const textColor = () => isDark() ? '#94a3b8' : '#64748b';
+  const gridColor = () => isDark() ? 'rgba(148,163,184,0.12)' : 'rgba(100,116,139,0.12)';
+  const emptyMsg = 'No financial data available. Add transactions to view your analytics.';
+
+  const isMobile = window.innerWidth <= 768;
+  const legendOpts = {
+    position: 'bottom',
+    labels: {
+      color: textColor(),
+      boxWidth: isMobile ? 10 : 14,
+      padding: isMobile ? 8 : 12,
+      font: { size: isMobile ? 10 : 12 }
+    }
+  };
+  const tickFont = { size: isMobile ? 9 : 11 };
+
+  const destroyIfExists = (id) => {
+    const existing = Chart.getChart(id);
+    if (existing) existing.destroy();
+  };
+
+  if (!d.labels || !d.labels.length) {
+    document.getElementById('chartEmpty').textContent = emptyMsg;
+  } else {
+    destroyIfExists('expenseChart');
+    new Chart(document.getElementById('expenseChart'), {
+      type: 'doughnut',
+      data: {
+        labels: d.labels,
+        datasets: [{
+          data: d.values,
+          backgroundColor: ['#5267df','#7c3aed','#10b981','#f59e0b','#ef4444','#06b6d4','#ec4899'],
+          borderWidth: 0
+        }]
+      },
+      options: {
+        responsive: true,
+        maintainAspectRatio: false,
+        plugins: {
+          legend: legendOpts,
+          tooltip: {
+            callbacks: {
+              label: function(ctx) {
+                const total = ctx.dataset.data.reduce((a, b) => a + b, 0);
+                const pct = total ? ((ctx.parsed / total) * 100).toFixed(1) : 0;
+                return ctx.label + ': ₹' + ctx.parsed.toFixed(2) + ' (' + pct + '%)';
+              }
+            }
+          }
+        }
+      }
+    });
+  }
+
+  if (!d.trend || !d.trend.labels || !d.trend.labels.length) {
+    document.getElementById('barEmpty').textContent = emptyMsg;
+    document.getElementById('trendEmpty').textContent = emptyMsg;
+  } else {
+    destroyIfExists('incomeExpenseChart');
+    new Chart(document.getElementById('incomeExpenseChart'), {
+      type: 'bar',
+      data: {
+        labels: d.trend.labels,
+        datasets: [
+          { label: 'Income', data: d.trend.income, backgroundColor: '#10b981', borderRadius: 6 },
+          { label: 'Expenses', data: d.trend.expenses, backgroundColor: '#ef4444', borderRadius: 6 }
+        ]
+      },
+      options: {
+        responsive: true,
+        maintainAspectRatio: false,
+        scales: {
+          x: { ticks: { color: textColor(), font: tickFont }, grid: { display: false } },
+          y: { ticks: { color: textColor(), font: tickFont }, grid: { color: gridColor() } }
+        },
+        plugins: { legend: legendOpts }
+      }
+    });
+
+    destroyIfExists('trendChart');
+    new Chart(document.getElementById('trendChart'), {
+      type: 'line',
+      data: {
+        labels: d.trend.labels,
+        datasets: [{
+          label: 'Expenses',
+          data: d.trend.expenses,
+          borderColor: '#7c3aed',
+          backgroundColor: 'rgba(124, 58, 237, 0.14)',
+          fill: true,
+          tension: 0.35,
+          pointRadius: 4
+        }]
+      },
+      options: {
+        responsive: true,
+        maintainAspectRatio: false,
+        scales: {
+          x: { ticks: { color: textColor(), font: tickFont }, grid: { display: false } },
+          y: { ticks: { color: textColor(), font: tickFont }, grid: { color: gridColor() } }
+        },
+        plugins: { legend: legendOpts }
+      }
+    });
+  }
+
+  if (!d.overview12 || !d.overview12.labels || !d.overview12.labels.length) {
+    document.getElementById('overview12Empty').textContent = emptyMsg;
+  } else {
+    destroyIfExists('overview12Chart');
+    new Chart(document.getElementById('overview12Chart'), {
+      type: 'bar',
+      data: {
+        labels: d.overview12.labels,
+        datasets: [
+          { label: 'Income', data: d.overview12.income, backgroundColor: 'rgba(16,185,129,0.85)', borderRadius: 6 },
+          { label: 'Expenses', data: d.overview12.expenses, backgroundColor: 'rgba(99,102,241,0.85)', borderRadius: 6 }
+        ]
+      },
+      options: {
+        responsive: true,
+        maintainAspectRatio: false,
+        scales: {
+          x: { ticks: { color: textColor(), font: tickFont }, grid: { display: false } },
+          y: { ticks: { color: textColor(), font: tickFont }, grid: { color: gridColor() } }
+        },
+        plugins: { legend: legendOpts }
+      }
+    });
+  }
+});
+</script>
+{% endblock %}

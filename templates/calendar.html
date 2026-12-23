@@ -1,0 +1,23 @@
+{% extends "base.html" %}
+{% block title %}Financial Calendar{% endblock %}
+{% block header_title %}Financial Calendar{% endblock %}
+{% block content %}
+<div class="page-heading">
+  <div><p class="eyebrow">SCHEDULE</p><h1>Financial Calendar · {{ month }}</h1><p class="muted">View transactions and bill due dates for the selected month.</p></div>
+  <form method="get" class="inline-filter"><input type="month" name="month" value="{{ month }}" onchange="this.form.submit()"></form>
+</div>
+<div class="grid two">
+  <section class="panel">
+    <h2>Transactions in {{ month }}</h2>
+    {% if txns %}<div class="table-wrap"><table><tr><th>Date</th><th>Category</th><th>Amount</th></tr>
+    {% for t in txns %}<tr><td>{{ t.txn_date }}</td><td>{{ t.category }}</td><td class="{{ 'green' if t.kind=='income' else 'red' }}">{{ '+' if t.kind=='income' else '-' }}₹{{ "%.2f"|format(t.amount) }}</td></tr>{% endfor %}
+    </table></div>{% else %}<div class="empty-state">No transactions in {{ month }}.</div>{% endif %}
+  </section>
+  <section class="panel">
+    <h2>Bills due in {{ month }}</h2>
+    {% if bills %}<div class="table-wrap"><table><tr><th>Due Date</th><th>Title</th><th>Amount</th><th>Status</th></tr>
+    {% for b in bills %}<tr><td>{{ b.due_date }}</td><td>{{ b.title }}</td><td>₹{{ "%.2f"|format(b.amount) }}</td><td class="{{ 'green' if b.status=='paid' else 'red' }}">{{ b.status|upper }}</td></tr>{% endfor %}
+    </table></div>{% else %}<div class="empty-state">No bills due in {{ month }}.</div>{% endif %}
+  </section>
+</div>
+{% endblock %}

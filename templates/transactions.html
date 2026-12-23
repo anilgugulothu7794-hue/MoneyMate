@@ -1,0 +1,155 @@
+{% extends "base.html" %}
+{% block title %}Transactions{% endblock %}
+{% block header_title %}Transactions{% endblock %}
+{% block content %}
+<div class="page-heading">
+  <div>
+    <p class="eyebrow">MONEY ACTIVITY</p>
+    <h1>Transactions</h1>
+    <p class="muted">Record, search, filter, and export your income and expenses.</p>
+  </div>
+  <div class="heading-actions">
+    <a class="btn secondary sm" href="{{ url_for('export_transactions_csv', **request.args) }}">⬇ Export CSV</a>
+  </div>
+</div>
+
+<section class="panel">
+  <h2>Add transaction</h2>
+  <form method="post" action="{{ url_for('add_transaction') }}" class="form-grid">
+    <label>Type
+      <select name="kind">
+        <option value="expense" {% if default_kind == 'expense' %}selected{% endif %}>Expense</option>
+        <option value="income" {% if default_kind == 'income' %}selected{% endif %}>Income</option>
+      </select>
+    </label>
+    <label>Amount (₹)<input type="number" name="amount" min="0.01" step="0.01" required></label>
+    <label>Category
+      <input name="category" list="categories" required placeholder="Food, Salary, Travel...">
+      <datalist id="categories">
+        <option>Food</option><option>Salary</option><option>Transport</option>
+        <option>Shopping</option><option>Rent</option><option>Health</option>
+        <option>Education</option><option>Entertainment</option><option>Other</option>
+      </datalist>
+    </label>
+    <label>Payment Method
+      <select name="payment_method">
+        {% for pm in payment_methods %}<option value="{{ pm }}">{{ pm }}</option>{% endfor %}
+      </select>
+    </label>
+    <label>Date<input type="date" name="txn_date" value="{{ today }}" required></label>
+    <label>Description<input name="description" maxlength="200" placeholder="Short summary"></label>
+    <label class="wide">Notes<input name="notes" maxlength="400" placeholder="Optional detailed notes"></label>
+    <div class="wide"><button class="btn">Save transaction</button></div>
+  </form>
+</section>
+
+<section class="panel">
+  <div class="section-heading">
+    <h2 style="margin:0">All transactions ({{ total_count }})</h2>
+    <form method="get" class="inline-filter">
+      <input type="text" name="q" value="{{ request.args.get('q', '') }}" placeholder="Search...">
+      <select name="kind_filter">
+        <option value="">All types</option>
+        <option value="income" {% if request.args.get('kind_filter') == 'income' %}selected{% endif %}>Income</option>
+        <option value="expense" {% if request.args.get('kind_filter') == 'expense' %}selected{% endif %}>Expense</option>
+      </select>
+      <select name="category">
+        <option value="">All categories</option>
+        {% for c in user_categories %}
+        <option value="{{ c }}" {% if request.args.get('category') == c %}selected{% endif %}>{{ c }}</option>
+        {% endfor %}
+      </select>
+      <select name="payment_method">
+        <option value="">All methods</option>
+        {% for pm in payment_methods %}
+        <option value="{{ pm }}" {% if request.args.get('payment_method') == pm %}selected{% endif %}>{{ pm }}</option>
+        {% endfor %}
+      </select>
+      <input type="date" name="start_date" value="{{ request.args.get('start_date', '') }}" title="Start date">
+      <input type="date" name="end_date" value="{{ request.args.get('end_date', '') }}" title="End date">
+      <select name="sort">
+        <option value="date_desc" {% if request.args.get('sort','date_desc') == 'date_desc' %}selected{% endif %}>Newest</option>
+        <option value="date_asc" {% if request.args.get('sort') == 'date_asc' %}selected{% endif %}>Oldest</option>
+        <option value="amount_desc" {% if request.args.get('sort') == 'amount_desc' %}selected{% endif %}>Highest ₹</option>
+        <option value="amount_asc" {% if request.args.get('sort') == 'amount_asc' %}selected{% endif %}>Lowest ₹</option>
+      </select>
+      <button class="btn sm">Filter</button>
+      <a href="{{ url_for('transactions') }}" class="btn secondary sm">Reset</a>
+    </form>
+  </div>
+
+  {% if transactions %}
+  <div class="table-wrap">
+    <table>
+      <tr><th>Date</th><th>Type</th><th>Category / Notes</th><th>Method</th><th>Amount</th><th>Actions</th></tr>
+      {% for t in transactions %}
+      <tr>
+        <td>{{ t.txn_date }}</td>
+        <td>{{ t.kind|title }}</td>
+        <td>
+          <strong>{{ t.category }}</strong>
+          {% if t.description %}<small>{{ t.description }}</small>{% endif %}
+          {% if t.notes %}<small class="muted">Note: {{ t.notes }}</small>{% endif %}
+        </td>
+        <td>{{ t.payment_method or 'UPI' }}</td>
+        <td class="{{ 'green' if t.kind=='income' else 'red' }}">{{ '+' if t.kind=='income' else '-' }}₹{{ "%.2f"|format(t.amount) }}</td>
+        <td>
+          <div style="display:flex;gap:10px;align-items:center">
+            <button type="button" class="link" onclick="toggleEdit({{ t.id }})">Edit</button>
+            <form method="post" action="{{ url_for('delete_transaction', txn_id=t.id) }}" onsubmit="return confirm('Delete this transaction?')">
+              <button class="link danger">Delete</button>
+            </form>
+          </div>
+        </td>
+      </tr>
+      <tr id="edit-row-{{ t.id }}" style="display:none;background:var(--surface)">
+        <td colspan="6">
+          <form method="post" action="{{ url_for('edit_transaction', txn_id=t.id) }}" class="inline-filter" style="padding:8px 0">
+            <select name="kind">
+              <option value="expense" {% if t.kind=='expense' %}selected{% endif %}>Expense</option>
+              <option value="income" {% if t.kind=='income' %}selected{% endif %}>Income</option>
+            </select>
+            <input type="number" name="amount" value="{{ t.amount }}" min="0.01" step="0.01" required style="width:110px">
+            <input type="text" name="category" value="{{ t.category }}" required style="width:130px">
+            <select name="payment_method">
+              {% for pm in payment_methods %}
+              <option value="{{ pm }}" {% if (t.payment_method or 'UPI') == pm %}selected{% endif %}>{{ pm }}</option>
+              {% endfor %}
+            </select>
+            <input type="date" name="txn_date" value="{{ t.txn_date }}" required>
+            <input type="text" name="description" value="{{ t.description or '' }}" placeholder="Description">
+            <input type="text" name="notes" value="{{ t.notes or '' }}" placeholder="Notes">
+            <button class="btn sm">Update</button>
+          </form>
+        </td>
+      </tr>
+      {% endfor %}
+    </table>
+  </div>
+
+  {% if total_pages > 1 %}
+  <div style="display:flex;justify-content:space-between;align-items:center;margin-top:16px">
+    <small class="muted">Page {{ page }} of {{ total_pages }}</small>
+    <div style="display:flex;gap:8px">
+      {% if page > 1 %}
+      <a class="btn secondary sm" href="{{ url_for('transactions', page=page-1, q=request.args.get('q',''), kind_filter=request.args.get('kind_filter',''), category=request.args.get('category',''), payment_method=request.args.get('payment_method',''), start_date=request.args.get('start_date',''), end_date=request.args.get('end_date',''), sort=request.args.get('sort','date_desc')) }}">← Prev</a>
+      {% endif %}
+      {% if page < total_pages %}
+      <a class="btn secondary sm" href="{{ url_for('transactions', page=page+1, q=request.args.get('q',''), kind_filter=request.args.get('kind_filter',''), category=request.args.get('category',''), payment_method=request.args.get('payment_method',''), start_date=request.args.get('start_date',''), end_date=request.args.get('end_date',''), sort=request.args.get('sort','date_desc')) }}">Next →</a>
+      {% endif %}
+    </div>
+  </div>
+  {% endif %}
+
+  {% else %}
+  <div class="empty-state">No transactions match your filters.</div>
+  {% endif %}
+</section>
+
+<script>
+function toggleEdit(id) {
+  const row = document.getElementById('edit-row-' + id);
+  if (row) row.style.display = row.style.display === 'none' ? 'table-row' : 'none';
+}
+</script>
+{% endblock %}

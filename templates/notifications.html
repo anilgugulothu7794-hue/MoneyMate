@@ -1,0 +1,15 @@
+{% extends "base.html" %}
+{% block title %}Notifications{% endblock %}
+{% block header_title %}Notifications{% endblock %}
+{% block content %}
+<div class="page-heading"><div><p class="eyebrow">ALERTS</p><h1>Notification Center</h1><p class="muted">Budget thresholds, overspending alerts, and upcoming bills.</p></div></div>
+<section class="panel">
+  {% if alerts %}
+    {% for a in alerts %}
+    <div class="flash {{ 'error' if a.level=='error' else 'success' }}" style="margin-bottom:10px">{{ a.msg }}</div>
+    {% endfor %}
+  {% else %}
+    <div class="empty-state">You're all caught up! No active alerts right now.</div>
+  {% endif %}
+</section>
+{% endblock %}

@@ -1,0 +1,26 @@
+{% extends "base.html" %}
+{% block title %}Profile & Security{% endblock %}
+{% block header_title %}Profile & Security{% endblock %}
+{% block content %}
+<div class="page-heading"><div><p class="eyebrow">ACCOUNT</p><h1>Profile & Security</h1><p class="muted">Manage your personal details and password.</p></div></div>
+<div class="grid two">
+  <section class="panel">
+    <h2>Personal Information</h2>
+    <form method="post" class="form-grid">
+      <input type="hidden" name="action" value="update_info">
+      <label class="wide">Name<input name="name" value="{{ user.name }}" required></label>
+      <label class="wide">Email<input type="email" name="email" value="{{ user.email }}" required></label>
+      <div class="wide"><button class="btn">Save changes</button></div>
+    </form>
+  </section>
+  <section class="panel">
+    <h2>Change Password</h2>
+    <form method="post" class="form-grid">
+      <input type="hidden" name="action" value="change_password">
+      <label class="wide">Current password<input type="password" name="current_password" required></label>
+      <label class="wide">New password (min 8 chars)<input type="password" name="new_password" minlength="8" required></label>
+      <div class="wide"><button class="btn secondary">Update password</button></div>
+    </form>
+  </section>
+</div>
+{% endblock %}

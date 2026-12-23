@@ -1,0 +1,91 @@
+{% extends "base.html" %}
+{% block title %}Savings Goals{% endblock %}
+{% block header_title %}Savings Goals{% endblock %}
+{% block content %}
+<div class="page-heading">
+  <div>
+    <p class="eyebrow">WEALTH BUILDING</p>
+    <h1>Savings & Financial Goals</h1>
+    <p class="muted">Set targets, track contributions, and celebrate milestones.</p>
+  </div>
+</div>
+
+<div class="grid two">
+  <section class="panel">
+    <h2>Create savings goal</h2>
+    <form method="post" class="form-grid">
+      <label>Goal name<input name="name" required placeholder="Emergency Fund, Vacation..."></label>
+      <label>Target amount (₹)<input type="number" name="target_amount" min="1" step="0.01" required></label>
+      <label>Starting amount (₹)<input type="number" name="current_amount" min="0" step="0.01" value="0"></label>
+      <label>Target date<input type="date" name="target_date"></label>
+      <div class="wide"><button class="btn">Create goal</button></div>
+    </form>
+  </section>
+
+  <section class="panel">
+    <h2>Goal progress overview</h2>
+    <div class="chart-box"><canvas id="goalsChart"></canvas></div>
+    {% if not all_goals %}<p class="muted">Create a goal to visualize your progress.</p>{% endif %}
+  </section>
+</div>
+
+<section class="panel">
+  <h2>Active goals ({{ active_goals|length }})</h2>
+  {% for g in active_goals %}
+    {% set pct = (g.current_amount / g.target_amount * 100) if g.target_amount else 0 %}
+    <div class="budget-line" style="padding:14px;border:1px solid var(--line);border-radius:12px;margin:12px 0">
+      <div>
+        <b>{{ g.name }}</b>
+        <span>₹{{ "%.2f"|format(g.current_amount) }} / ₹{{ "%.2f"|format(g.target_amount) }} ({{ "%.1f"|format(pct) }}%)</span>
+      </div>
+      <div class="progress"><i style="width:{{ [pct,100]|min }}%"></i></div>
+      <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:10px;margin-top:8px">
+        <small class="muted">
+          {% if g.target_date %}Target: {{ g.target_date }}{% else %}No target date{% endif %}
+          {% if pct >= 75 %} · Almost there!{% elif pct >= 50 %} · Halfway milestone!{% elif pct >= 25 %} · Great start!{% endif %}
+        </small>
+        <div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap">
+          <form method="post" action="{{ url_for('contribute_goal', goal_id=g.id) }}" class="inline-filter">
+            <input type="number" name="amount" min="1" step="0.01" placeholder="Add ₹" required style="width:100px">
+            <input type="text" name="note" placeholder="Note" style="width:120px">
+            <button class="btn sm success">+ Add</button>
+          </form>
+          <form method="post" action="{{ url_for('delete_goal', goal_id=g.id) }}" onsubmit="return confirm('Delete this goal?')">
+            <button class="link danger">Delete</button>
+          </form>
+        </div>
+      </div>
+    </div>
+  {% else %}
+    <div class="empty-state">No active goals. Create one above to start saving!</div>
+  {% endfor %}
+</section>
+
+{% if completed_goals %}
+<section class="panel">
+  <h2>Completed goals ({{ completed_goals|length }})</h2>
+  {% for g in completed_goals %}
+  <div class="budget-line">
+    <div><b>✓ {{ g.name }}</b><span class="green">₹{{ "%.2f"|format(g.current_amount) }} / ₹{{ "%.2f"|format(g.target_amount) }} (100%+)</span></div>
+    <div class="progress"><i style="width:100%;background:var(--green)"></i></div>
+  </div>
+  {% endfor %}
+</section>
+{% endif %}
+
+{% if all_goals %}
+<script>
+new Chart(document.getElementById('goalsChart'), {
+  type: 'bar',
+  data: {
+    labels: {{ all_goals|map(attribute='name')|list|tojson }},
+    datasets: [
+      { label: 'Saved (₹)', data: {{ all_goals|map(attribute='current_amount')|list|tojson }}, backgroundColor: '#10b981', borderRadius: 6 },
+      { label: 'Target (₹)', data: {{ all_goals|map(attribute='target_amount')|list|tojson }}, backgroundColor: 'rgba(99,102,241,0.35)', borderRadius: 6 }
+    ]
+  },
+  options: { responsive: true, maintainAspectRatio: false, plugins: { legend: { position: 'bottom' } } }
+});
+</script>
+{% endif %}
+{% endblock %}

@@ -1,0 +1,85 @@
+{% extends "base.html" %}
+{% block title %}Budgets{% endblock %}
+{% block header_title %}Budgets{% endblock %}
+{% block content %}
+<div class="page-heading">
+  <div>
+    <p class="eyebrow">PLAN AHEAD</p>
+    <h1>Monthly budgets</h1>
+    <p class="muted">Set category limits, track remaining funds, and get smart alerts.</p>
+  </div>
+</div>
+
+<div class="grid two">
+  <section class="panel">
+    <h2>Create or update budget</h2>
+    <form method="post" class="form-grid">
+      <label>Category<input name="category" required placeholder="Food"></label>
+      <label>Monthly limit (₹)<input type="number" name="amount" min="0.01" step="0.01" required></label>
+      <label class="wide">Month<input type="month" name="month" value="{{ month }}" required></label>
+      <div class="wide"><button class="btn">Save budget</button></div>
+    </form>
+  </section>
+
+  <section class="panel">
+    <h2>Recommended budgets (from history)</h2>
+    {% if recommendations %}
+    <div class="table-wrap">
+      <table>
+        <tr><th>Category</th><th>Avg Monthly Spend</th></tr>
+        {% for r in recommendations %}
+        <tr>
+          <td>{{ r.category }}</td>
+          <td>₹{{ "%.0f"|format(r.avg_spend) }}</td>
+        </tr>
+        {% endfor %}
+      </table>
+    </div>
+    {% else %}
+    <div class="empty-state">Add some expenses to see personalized budget recommendations.</div>
+    {% endif %}
+  </section>
+</div>
+
+<section class="panel">
+  <div class="section-heading">
+    <h2 style="margin:0">Budget status · {{ month }}</h2>
+    <form method="get" class="inline-filter">
+      <input type="month" name="month" value="{{ month }}">
+      <button class="btn secondary sm">View</button>
+    </form>
+  </div>
+  {% for b in budgets %}
+    {% set pct = (b.spent / b.amount * 100) if b.amount else 0 %}
+    {% set remaining = b.amount - b.spent %}
+    {% set prev = prev_rows.get(b.category, 0) %}
+    <div class="budget-line">
+      <div>
+        <b>{{ b.category }}</b>
+        <span>
+          ₹{{ "%.2f"|format(b.spent) }} / ₹{{ "%.2f"|format(b.amount) }}
+          · <strong class="{{ 'red' if remaining < 0 else 'green' }}">
+            {{ 'Over by ₹' ~ "%.0f"|format(-remaining) if remaining < 0 else '₹' ~ "%.0f"|format(remaining) ~ ' left' }}
+          </strong>
+        </span>
+      </div>
+      <div class="progress">
+        <i class="{{ 'over' if pct >= 100 else ('warn' if pct >= 75 else '') }}" style="width:{{ [pct,100]|min }}%"></i>
+      </div>
+      <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:8px">
+        <small class="{{ 'red' if pct >= 100 else ('amber' if pct >= 75 else 'muted') }}">
+          {{ "%.0f"|format(pct) }}% used
+          {% if pct >= 100 %} · Overspending alert (100%+)
+          {% elif pct >= 90 %} · Critical alert (90%+)
+          {% elif pct >= 75 %} · Warning (75%+)
+          {% elif pct >= 50 %} · Halfway (50%+)
+          {% endif %}
+        </small>
+        <small class="muted">Last month ({{ prev_month }}): ₹{{ "%.0f"|format(prev) }}</small>
+      </div>
+    </div>
+  {% else %}
+    <div class="empty-state">No budgets found for this month.</div>
+  {% endfor %}
+</section>
+{% endblock %}

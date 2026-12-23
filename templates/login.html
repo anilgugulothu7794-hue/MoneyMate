@@ -1,0 +1,12 @@
+{% extends "base.html" %}{% block title %}Login{% endblock %}
+{% block content %}
+<section class="auth-card">
+  <div class="brand large">◈ MoneyMate</div><h1>Welcome back</h1><p class="muted">Sign in to manage your money.</p>
+  <form method="post">
+    <label>Email</label><input type="email" name="email" required placeholder="you@example.com">
+    <label>Password</label><input type="password" name="password" required>
+    <button class="btn full">Login</button>
+  </form>
+  <p class="muted center">New here? <a href="{{ url_for('register') }}">Create an account</a></p>
+</section>
+{% endblock %}
