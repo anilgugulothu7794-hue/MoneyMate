@@ -5,7 +5,7 @@
 <div class="page-heading"><div><p class="eyebrow">SMART CAPTURE</p><h1>Receipt Scanner</h1><p class="muted">Upload a receipt or paste receipt text to extract details and save as a transaction.</p></div></div>
 <section class="panel">
   <h2>Scan receipt</h2>
-  <form method="post" enctype="multipart/form-data" class="form-grid">
+  <form method="post" enctype="multipart/form-data" class="form-grid"><input type="hidden" name="csrf_token" value="{{ csrf_token }}">
     <label class="wide">Upload receipt file (.txt or image)<input type="file" name="receipt_file"></label>
     <label class="wide">Or paste receipt text<textarea name="raw_text" rows="3" placeholder="Example: FreshMart&#10;Date: 2026-12-22&#10;Total: 450.00"></textarea></label>
     <div class="wide"><button class="btn">Extract details</button></div>
@@ -14,7 +14,7 @@
 {% if extracted %}
 <section class="panel">
   <h2>Review & Save Extracted Transaction</h2>
-  <form method="post" action="{{ url_for('add_transaction') }}" class="form-grid">
+  <form method="post" action="{{ url_for('add_transaction') }}" class="form-grid"><input type="hidden" name="csrf_token" value="{{ csrf_token }}">
     <input type="hidden" name="kind" value="expense">
     <label>Merchant / Description<input name="description" value="{{ extracted.merchant }}" required></label>
     <label>Amount (₹)<input type="number" name="amount" step="0.01" min="0.01" value="{{ extracted.amount if extracted.amount > 0 else '' }}" required></label>

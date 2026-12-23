@@ -3,6 +3,7 @@
 <section class="auth-card">
   <div class="brand large">◈ MoneyMate</div><h1>Create your account</h1><p class="muted">Start understanding your spending.</p>
   <form method="post">
+    <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
     <label>Full name</label><input name="name" required maxlength="80" placeholder="Your name">
     <label>Email</label><input type="email" name="email" required placeholder="you@example.com">
     <label>Password (minimum 8 characters)</label><input type="password" name="password" minlength="8" required>

@@ -3,6 +3,7 @@
 <section class="auth-card">
   <div class="brand large">◈ MoneyMate</div><h1>Welcome back</h1><p class="muted">Sign in to manage your money.</p>
   <form method="post">
+    <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
     <label>Email</label><input type="email" name="email" required placeholder="you@example.com">
     <label>Password</label><input type="password" name="password" required>
     <button class="btn full">Login</button>

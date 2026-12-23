@@ -1,12 +1,16 @@
 import os, sqlite3, csv, io, hashlib, secrets
 from datetime import date, datetime, timedelta
 from functools import wraps
-from flask import Flask, render_template, request, redirect, url_for, session, flash, jsonify, Response, g
+from flask import Flask, render_template, request, redirect, url_for, session, flash, jsonify, Response, g, abort
 from werkzeug.security import generate_password_hash, check_password_hash
 from ml_engine import predict_next_month, detect_unusual_expenses, spending_insights
 
 app = Flask(__name__)
-app.secret_key = os.environ.get("SECRET_KEY", "change-this-secret-key")
+_secret_key = os.environ.get("SECRET_KEY", "").strip()
+if len(_secret_key) < 32 or _secret_key.lower() in {"change-this-secret-key", "secret", "development", "your-secret-key"}:
+    raise RuntimeError("SECRET_KEY must be set to a unique random value of at least 32 characters before starting MoneyMate.")
+app.secret_key = _secret_key
+app.config.update(SESSION_COOKIE_HTTPONLY=True, SESSION_COOKIE_SAMESITE="Lax")
 DB_PATH = os.environ.get("DB_PATH", "finance.db")
 
 def get_db():
@@ -161,9 +165,28 @@ def login_required(fn):
         return fn(*args, **kwargs)
     return wrapper
 
+def csrf_token():
+    token = session.get("_csrf_token")
+    if not token:
+        token = secrets.token_urlsafe(32)
+        session["_csrf_token"] = token
+    return token
+
+@app.before_request
+def protect_browser_mutations():
+    if request.method not in ("POST", "PUT", "PATCH", "DELETE"):
+        return
+    # Mobile endpoints authenticate with bearer tokens and are not browser-session requests.
+    if request.path.startswith("/api/mobile/"):
+        return
+    supplied = request.form.get("csrf_token") or request.headers.get("X-CSRF-Token", "")
+    expected = session.get("_csrf_token", "")
+    if not expected or not supplied or not secrets.compare_digest(expected, supplied):
+        abort(400, description="The form security token is missing or invalid. Reload the page and try again.")
+
 @app.context_processor
 def inject_user():
-    return {"current_user": session.get("user_name")}
+    return {"current_user": session.get("user_name"), "csrf_token": csrf_token()}
 
 @app.route("/")
 def index():
@@ -202,7 +225,7 @@ def login():
         flash("Incorrect email or password.", "error")
     return render_template("login.html")
 
-@app.route("/logout")
+@app.route("/logout", methods=["POST"])
 def logout():
     session.clear()
     return redirect(url_for("login"))
@@ -1077,7 +1100,7 @@ def mobile_post_transaction():
     try:
         amount = float(data.get("amount", 0))
         datetime.strptime(txn_date, "%Y-%m-%d")
-        if kind not in ("income", "expense") or amount <= 0:
+        if kind not in ("income", "expense") or not 0 < amount <= 1000000000:
             raise ValueError()
     except (ValueError, TypeError):
         return jsonify({"error": "Invalid transaction payload"}), 400
@@ -1088,6 +1111,8 @@ def mobile_post_transaction():
         fp = hashlib.sha256(raw_fp.encode("utf-8")).hexdigest()
 
     try:
+        if len(fp) > 128 or not all(c.isalnum() or c in "-_" for c in fp):
+            return jsonify({"error": "Invalid fingerprint"}), 400
         with get_db() as db:
             cur = db.execute(
                 """INSERT INTO pending_mobile_transactions
@@ -1133,8 +1158,11 @@ def _confirm_mobile_txn(uid: int, item_id: int, overrides: dict | None = None):
         kind = overrides.get("kind", item["kind"])
         category = str(overrides.get("category", item["category"])).strip() or item["category"]
         merchant = str(overrides.get("merchant", item["merchant"])).strip() or item["merchant"]
-        amount = float(overrides.get("amount", item["amount"]))
-        if kind not in ("income", "expense") or amount <= 0:
+        try:
+            amount = float(overrides.get("amount", item["amount"]))
+        except (ValueError, TypeError):
+            return None, "Invalid values"
+        if kind not in ("income", "expense") or not 0 < amount <= 1000000000:
             return None, "Invalid values"
         db.execute(
             """INSERT INTO transactions(user_id, kind, amount, category, description, txn_date, payment_method, notes)

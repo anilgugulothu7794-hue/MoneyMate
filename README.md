@@ -40,13 +40,21 @@ A beginner-friendly Flask + SQLite personal finance web application.
    pip install -r requirements.txt
    ```
 
-7. Start the app:
+7. Set a unique secret key of at least 32 characters. PowerShell example:
+
+   ```powershell
+   $env:SECRET_KEY = [Convert]::ToBase64String([Security.Cryptography.RandomNumberGenerator]::GetBytes(48))
+   ```
+
+   Keep the value private and configure it through your hosting provider's environment settings in production. The app refuses to start when it is missing or too short.
+
+8. Start the app:
 
    ```bash
    python app.py
    ```
 
-8. Open http://127.0.0.1:5000 in your browser and create an account.
+9. Open http://127.0.0.1:5000 in your browser and create an account.
 
 ## Database
 SQLite database `finance.db` is created automatically the first time the app starts.

@@ -15,7 +15,7 @@
 
 <section class="panel">
   <h2>Add transaction</h2>
-  <form method="post" action="{{ url_for('add_transaction') }}" class="form-grid">
+  <form method="post" action="{{ url_for('add_transaction') }}" class="form-grid"><input type="hidden" name="csrf_token" value="{{ csrf_token }}">
     <label>Type
       <select name="kind">
         <option value="expense" {% if default_kind == 'expense' %}selected{% endif %}>Expense</option>
@@ -96,7 +96,7 @@
         <td>
           <div style="display:flex;gap:10px;align-items:center">
             <button type="button" class="link" onclick="toggleEdit({{ t.id }})">Edit</button>
-            <form method="post" action="{{ url_for('delete_transaction', txn_id=t.id) }}" onsubmit="return confirm('Delete this transaction?')">
+            <form method="post" action="{{ url_for('delete_transaction', txn_id=t.id) }}" onsubmit="return confirm('Delete this transaction?')"><input type="hidden" name="csrf_token" value="{{ csrf_token }}">
               <button class="link danger">Delete</button>
             </form>
           </div>
@@ -104,7 +104,7 @@
       </tr>
       <tr id="edit-row-{{ t.id }}" style="display:none;background:var(--surface)">
         <td colspan="6">
-          <form method="post" action="{{ url_for('edit_transaction', txn_id=t.id) }}" class="inline-filter" style="padding:8px 0">
+          <form method="post" action="{{ url_for('edit_transaction', txn_id=t.id) }}" class="inline-filter" style="padding:8px 0"><input type="hidden" name="csrf_token" value="{{ csrf_token }}">
             <select name="kind">
               <option value="expense" {% if t.kind=='expense' %}selected{% endif %}>Expense</option>
               <option value="income" {% if t.kind=='income' %}selected{% endif %}>Income</option>

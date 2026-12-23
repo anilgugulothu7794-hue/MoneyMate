@@ -105,7 +105,7 @@
   </section>
 </div>
 
-<section class="panel">
+<section class="panel" id="upi-tracker">
   <h2>12-Month Financial Overview</h2>
   <div class="chart-box"><canvas id="overview12Chart"></canvas></div>
   <p id="overview12Empty" class="muted"></p>
@@ -144,10 +144,10 @@
         <td>
           {% if u.status == 'pending' %}
           <div style="display:flex;gap:8px;align-items:center">
-            <form method="post" action="{{ url_for('dashboard_confirm_mobile', item_id=u.id) }}">
+            <form method="post" action="{{ url_for('dashboard_confirm_mobile', item_id=u.id) }}"><input type="hidden" name="csrf_token" value="{{ csrf_token }}">
               <button class="btn sm success">Confirm</button>
             </form>
-            <form method="post" action="{{ url_for('dashboard_reject_mobile', item_id=u.id) }}">
+            <form method="post" action="{{ url_for('dashboard_reject_mobile', item_id=u.id) }}"><input type="hidden" name="csrf_token" value="{{ csrf_token }}">
               <button class="btn sm secondary">Reject</button>
             </form>
           </div>

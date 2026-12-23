@@ -13,7 +13,7 @@
 <div class="grid two">
   <section class="panel">
     <h2>Create or update budget</h2>
-    <form method="post" class="form-grid">
+    <form method="post" class="form-grid"><input type="hidden" name="csrf_token" value="{{ csrf_token }}">
       <label>Category<input name="category" required placeholder="Food"></label>
       <label>Monthly limit (₹)<input type="number" name="amount" min="0.01" step="0.01" required></label>
       <label class="wide">Month<input type="month" name="month" value="{{ month }}" required></label>

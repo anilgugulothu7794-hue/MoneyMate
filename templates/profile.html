@@ -6,7 +6,7 @@
 <div class="grid two">
   <section class="panel">
     <h2>Personal Information</h2>
-    <form method="post" class="form-grid">
+    <form method="post" class="form-grid"><input type="hidden" name="csrf_token" value="{{ csrf_token }}">
       <input type="hidden" name="action" value="update_info">
       <label class="wide">Name<input name="name" value="{{ user.name }}" required></label>
       <label class="wide">Email<input type="email" name="email" value="{{ user.email }}" required></label>
@@ -15,7 +15,7 @@
   </section>
   <section class="panel">
     <h2>Change Password</h2>
-    <form method="post" class="form-grid">
+    <form method="post" class="form-grid"><input type="hidden" name="csrf_token" value="{{ csrf_token }}">
       <input type="hidden" name="action" value="change_password">
       <label class="wide">Current password<input type="password" name="current_password" required></label>
       <label class="wide">New password (min 8 chars)<input type="password" name="new_password" minlength="8" required></label>

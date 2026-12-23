@@ -75,7 +75,7 @@ async function askAI(q) {
   box.textContent = 'Analyzing your records...';
   const res = await fetch("{{ url_for('ai_assistant') }}", {
     method: 'POST',
-    headers: { 'Content-Type': 'application/json' },
+    headers: { 'Content-Type': 'application/json', 'X-CSRF-Token': {{ csrf_token|tojson }} },
     body: JSON.stringify({ question: q })
   });
   const data = await res.json();

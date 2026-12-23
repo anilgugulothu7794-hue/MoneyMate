@@ -5,7 +5,7 @@
 <div class="page-heading"><div><p class="eyebrow">RECURRING & DUE DATES</p><h1>Bills & Subscriptions</h1><p class="muted">Track rent, utilities, subscriptions, and payment status.</p></div></div>
 <section class="panel">
   <h2>Add bill or subscription</h2>
-  <form method="post" class="form-grid">
+  <form method="post" class="form-grid"><input type="hidden" name="csrf_token" value="{{ csrf_token }}">
     <label>Title<input name="title" required placeholder="Electricity, Netflix, Rent..."></label>
     <label>Category<select name="category"><option>Electricity</option><option>Internet</option><option>Mobile</option><option>Rent</option><option>Loan</option><option>Subscription</option><option>Insurance</option></select></label>
     <label>Amount (₹)<input type="number" name="amount" min="1" step="0.01" required></label>
@@ -24,8 +24,8 @@
     <td>₹{{ "%.2f"|format(b.amount) }}</td>
     <td><span class="{{ 'green' if b.status=='paid' else 'red' }}">{{ b.status|upper }}</span></td>
     <td style="display:flex;gap:10px">
-      <form method="post" action="{{ url_for('toggle_bill', bill_id=b.id) }}"><button class="link">{{ 'Mark Unpaid' if b.status=='paid' else 'Mark Paid' }}</button></form>
-      <form method="post" action="{{ url_for('delete_bill', bill_id=b.id) }}"><button class="link danger">Delete</button></form>
+      <form method="post" action="{{ url_for('toggle_bill', bill_id=b.id) }}"><input type="hidden" name="csrf_token" value="{{ csrf_token }}"><button class="link">{{ 'Mark Unpaid' if b.status=='paid' else 'Mark Paid' }}</button></form>
+      <form method="post" action="{{ url_for('delete_bill', bill_id=b.id) }}"><input type="hidden" name="csrf_token" value="{{ csrf_token }}"><button class="link danger">Delete</button></form>
     </td>
   </tr>
   {% endfor %}</table></div>
